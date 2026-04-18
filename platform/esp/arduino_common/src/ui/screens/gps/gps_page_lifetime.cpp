@@ -6,6 +6,7 @@
 #include "ui/screens/gps/gps_route_overlay.h"
 #include "ui/screens/gps/gps_state.h"
 #include "ui/screens/gps/gps_tracker_overlay.h"
+#include "ui/screens/gps/gps_waypoints.h"
 #include "ui/widgets/map/map_tiles.h"
 #include <algorithm>
 
@@ -31,6 +32,16 @@ void clear_modal_groups()
     {
         lv_group_del(g_gps_state.layer_modal.group);
         g_gps_state.layer_modal.group = nullptr;
+    }
+    if (g_gps_state.waypoint_list_modal.group)
+    {
+        lv_group_del(g_gps_state.waypoint_list_modal.group);
+        g_gps_state.waypoint_list_modal.group = nullptr;
+    }
+    if (g_gps_state.waypoint_rename_modal.group)
+    {
+        lv_group_del(g_gps_state.waypoint_rename_modal.group);
+        g_gps_state.waypoint_rename_modal.group = nullptr;
     }
     if (g_gps_state.route_modal.group)
     {
@@ -62,6 +73,7 @@ void detach_group_objs()
     remove_if(g_gps_state.pan_v);
     remove_if(g_gps_state.tracker_btn);
     remove_if(g_gps_state.layer_btn);
+    remove_if(g_gps_state.waypoint_btn);
     remove_if(g_gps_state.route_btn);
     remove_if(g_gps_state.pan_h_indicator);
     remove_if(g_gps_state.pan_v_indicator);
@@ -115,6 +127,7 @@ void on_root_deleted(lv_event_t* e)
     {
         modal_close(g_gps_state.route_modal);
     }
+    gps_waypoint_cleanup();
     gps_tracker_cleanup();
     gps_route_cleanup();
     clear_modal_groups();
@@ -135,6 +148,7 @@ void on_root_deleted(lv_event_t* e)
     g_gps_state.pan_v = nullptr;
     g_gps_state.tracker_btn = nullptr;
     g_gps_state.layer_btn = nullptr;
+    g_gps_state.waypoint_btn = nullptr;
     g_gps_state.route_btn = nullptr;
     g_gps_state.resolution_label = nullptr;
     g_gps_state.altitude_label = nullptr;

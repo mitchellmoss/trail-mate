@@ -1036,11 +1036,14 @@ void refresh_member_panel(bool force)
     std::vector<team::ui::TeamMemberUi> members;
     bool route_visible = (g_gps_state.route_btn != nullptr) &&
                          !lv_obj_has_flag(g_gps_state.route_btn, LV_OBJ_FLAG_HIDDEN);
+    bool waypoint_visible = (g_gps_state.waypoint_btn != nullptr) &&
+                            !lv_obj_has_flag(g_gps_state.waypoint_btn, LV_OBJ_FLAG_HIDDEN);
+    const bool has_static_member_panel_button = route_visible || waypoint_visible;
     if (!load_team_data(team_id, members) || members.empty())
     {
         if (g_gps_state.member_panel)
         {
-            if (route_visible)
+            if (has_static_member_panel_button)
             {
                 lv_obj_clear_flag(g_gps_state.member_panel, LV_OBJ_FLAG_HIDDEN);
             }

@@ -18,6 +18,7 @@ using Host = gps::ui::shell::Host;
 #include "ui/screens/gps/gps_route_overlay.h"
 #include "ui/screens/gps/gps_state.h"
 #include "ui/screens/gps/gps_tracker_overlay.h"
+#include "ui/screens/gps/gps_waypoints.h"
 #include "ui/ui_common.h"
 #include "ui/widgets/map/map_tiles.h"
 
@@ -101,6 +102,7 @@ void assign_layout_widgets(const gps::ui::layout::Widgets& w)
     g_gps_state.pan_v = w.pan_v_btn;
     g_gps_state.tracker_btn = w.tracker_btn;
     g_gps_state.layer_btn = w.layer_btn;
+    g_gps_state.waypoint_btn = w.waypoint_btn;
     g_gps_state.route_btn = w.route_btn;
     g_gps_state.top_bar = w.top_bar;
 }
@@ -118,6 +120,7 @@ void bind_controls_and_group(lv_group_t* app_g)
     }
     set_control_id(g_gps_state.tracker_btn, ControlId::TrackerBtn);
     set_control_id(g_gps_state.layer_btn, ControlId::LayerBtn);
+    set_control_id(g_gps_state.waypoint_btn, ControlId::WaypointBtn);
     set_control_id(g_gps_state.route_btn, ControlId::RouteBtn);
 
     auto bind_btn_events = [](lv_obj_t* obj, bool include_rotary)
@@ -140,6 +143,7 @@ void bind_controls_and_group(lv_group_t* app_g)
     }
     bind_btn_events(g_gps_state.tracker_btn, false);
     bind_btn_events(g_gps_state.layer_btn, false);
+    bind_btn_events(g_gps_state.waypoint_btn, false);
     bind_btn_events(g_gps_state.route_btn, false);
 
     if (g_gps_state.top_bar.back_btn)
@@ -163,6 +167,7 @@ void bind_controls_and_group(lv_group_t* app_g)
         }
         lv_group_add_obj(app_g, g_gps_state.tracker_btn);
         lv_group_add_obj(app_g, g_gps_state.layer_btn);
+        lv_group_add_obj(app_g, g_gps_state.waypoint_btn);
         lv_group_add_obj(app_g, g_gps_state.route_btn);
     }
 
@@ -287,6 +292,16 @@ static void gps_update_timer_cb(lv_timer_t* timer)
         tick_gps_update(false);
         return;
     }
+    if (modal_is_open(g_gps_state.waypoint_list_modal))
+    {
+        tick_gps_update(false);
+        return;
+    }
+    if (modal_is_open(g_gps_state.waypoint_rename_modal))
+    {
+        tick_gps_update(false);
+        return;
+    }
 
     if (!has_fix_now && !g_gps_state.pending_refresh)
     {
@@ -395,6 +410,11 @@ void enter(const shell::Host* host, lv_obj_t* parent)
         lv_obj_add_event_cb(g_gps_state.map, gps_route_draw_event, LV_EVENT_DRAW_POST, NULL);
         g_gps_state.route_draw_cb_bound = true;
     }
+    if (!g_gps_state.waypoint_draw_cb_bound)
+    {
+        lv_obj_add_event_cb(g_gps_state.map, gps_waypoint_draw_event, LV_EVENT_DRAW_POST, NULL);
+        g_gps_state.waypoint_draw_cb_bound = true;
+    }
 
     lv_label_set_text(g_gps_state.resolution_label, "");
     if (g_gps_state.altitude_label)
@@ -446,6 +466,7 @@ void enter(const shell::Host* host, lv_obj_t* parent)
         }
     }
 
+    gps_waypoint_reload_from_sd(false);
     refresh_member_panel(true);
 
     if (app_g != NULL)
@@ -534,6 +555,7 @@ void exit(lv_obj_t* parent)
         remove_if(g_gps_state.pan_v);
         remove_if(g_gps_state.tracker_btn);
         remove_if(g_gps_state.layer_btn);
+        remove_if(g_gps_state.waypoint_btn);
         remove_if(g_gps_state.route_btn);
         remove_if(g_gps_state.pan_h_indicator);
         remove_if(g_gps_state.pan_v_indicator);
@@ -554,6 +576,7 @@ void exit(lv_obj_t* parent)
         GPS_LOG("[GPS][EXIT] closing layer modal\n");
         modal_close(g_gps_state.layer_modal);
     }
+    gps_waypoint_cleanup();
     GPS_LOG("[GPS][EXIT] cleaning tracker overlay\n");
     gps_tracker_cleanup();
     gps_route_cleanup();
@@ -574,6 +597,18 @@ void exit(lv_obj_t* parent)
         GPS_LOG("[GPS][EXIT] deleting layer modal group\n");
         lv_group_del(g_gps_state.layer_modal.group);
         g_gps_state.layer_modal.group = nullptr;
+    }
+    if (g_gps_state.waypoint_list_modal.group)
+    {
+        GPS_LOG("[GPS][EXIT] deleting waypoint list modal group\n");
+        lv_group_del(g_gps_state.waypoint_list_modal.group);
+        g_gps_state.waypoint_list_modal.group = nullptr;
+    }
+    if (g_gps_state.waypoint_rename_modal.group)
+    {
+        GPS_LOG("[GPS][EXIT] deleting waypoint rename modal group\n");
+        lv_group_del(g_gps_state.waypoint_rename_modal.group);
+        g_gps_state.waypoint_rename_modal.group = nullptr;
     }
 
     GPS_LOG("[GPS][EXIT] cleanup tiles\n");

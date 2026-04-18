@@ -206,6 +206,54 @@ bool TrackRecorder::start()
     return ok;
 }
 
+bool TrackRecorder::startNew()
+{
+    if (mutex_ && xSemaphoreTake(mutex_, pdMS_TO_TICKS(200)) != pdTRUE)
+    {
+        return false;
+    }
+
+    bool ok = false;
+    do
+    {
+        if (!ensureDir())
+        {
+            break;
+        }
+
+        manual_recording_ = true;
+        if (recording_ && current_path_.length() > 0)
+        {
+            File f = SD.open(current_path_.c_str(), FILE_APPEND);
+            if (f)
+            {
+                if (format_ == TrackFormat::GPX)
+                {
+                    f.print(kGpxFooter);
+                }
+                f.flush();
+                f.close();
+            }
+        }
+
+        recording_ = false;
+        current_path_ = "";
+        last_point_valid_ = false;
+        last_point_time_ = 0;
+        last_point_ms_ = 0;
+
+        beginNewFile();
+        ok = recording_;
+    } while (false);
+
+    if (mutex_)
+    {
+        xSemaphoreGive(mutex_);
+    }
+
+    return ok;
+}
+
 void TrackRecorder::stop()
 {
     if (mutex_ && xSemaphoreTake(mutex_, pdMS_TO_TICKS(400)) != pdTRUE)
@@ -676,7 +724,13 @@ size_t TrackRecorder::listTracks(String* out_names, size_t max_names) const
     {
         if (!f.isDirectory())
         {
-            out_names[count++] = String(f.name());
+            String name = String(f.name());
+            if (name == "active.bin")
+            {
+                f.close();
+                continue;
+            }
+            out_names[count++] = name;
         }
         f.close();
     }

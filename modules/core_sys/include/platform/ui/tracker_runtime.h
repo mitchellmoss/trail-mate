@@ -18,6 +18,7 @@ enum class Format : uint8_t
 bool is_supported();
 bool is_recording();
 bool start_recording();
+bool start_new_recording();
 void stop_recording();
 bool current_path(std::string& out_path);
 bool list_tracks(std::vector<std::string>& out_tracks, std::size_t max_count = 32);

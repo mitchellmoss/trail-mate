@@ -23,6 +23,11 @@ bool start_recording()
     return ::gps::TrackRecorder::getInstance().start();
 }
 
+bool start_new_recording()
+{
+    return ::gps::TrackRecorder::getInstance().startNew();
+}
+
 void stop_recording()
 {
     ::gps::TrackRecorder::getInstance().stop();

@@ -31,6 +31,7 @@ class TrackRecorder
     static TrackRecorder& getInstance();
 
     bool start();
+    bool startNew();
     void stop();
     bool isRecording() const { return recording_; }
     const String& currentPath() const { return current_path_; }
@@ -44,7 +45,7 @@ class TrackRecorder
     // Append a single point if recording is active and SD is ready.
     void appendPoint(const TrackPoint& pt);
 
-    // List GPX files under /trackers; returns count.
+    // List user-visible track files under /trackers; returns count.
     size_t listTracks(String* out_names, size_t max_names) const;
 
     static constexpr const char* kTrackDir = "/trackers";

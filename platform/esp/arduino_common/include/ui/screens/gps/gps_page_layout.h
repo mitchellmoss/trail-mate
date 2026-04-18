@@ -52,6 +52,8 @@ struct Widgets
     lv_obj_t* tracker_label = nullptr;
     lv_obj_t* layer_btn = nullptr;
     lv_obj_t* layer_label = nullptr;
+    lv_obj_t* waypoint_btn = nullptr;
+    lv_obj_t* waypoint_label = nullptr;
     lv_obj_t* route_btn = nullptr;
     lv_obj_t* route_label = nullptr;
 

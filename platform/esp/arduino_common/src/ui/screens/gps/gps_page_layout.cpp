@@ -27,6 +27,8 @@ namespace gps::ui::layout
  *         [layer_btn]
  *           [layer_label]
  *       [member_panel: top-left column]
+ *         [waypoint_btn]
+ *           [waypoint_label]
  *         [route_btn]
  *           [route_label]
  *
@@ -45,6 +47,7 @@ namespace gps::ui::layout
  *       |  |- tracker_btn
  *       |  |- layer_btn
  *       `- member_panel
+ *          |- waypoint_btn
  *          `- route_btn
  */
 void create(lv_obj_t* parent, const Spec& spec, Widgets& w)
@@ -126,6 +129,13 @@ void create(lv_obj_t* parent, const Spec& spec, Widgets& w)
     }
     create_control(w.tracker_btn, w.tracker_label, touch_layout ? "Track" : "[T]racker");
     create_control(w.layer_btn, w.layer_label, touch_layout ? "Layer" : "[L]ayer");
+
+    w.waypoint_btn = lv_btn_create(w.member_panel);
+    lv_obj_set_width(w.waypoint_btn, LV_PCT(100));
+    lv_obj_set_height(w.waypoint_btn, spec.control_btn_h);
+    w.waypoint_label = lv_label_create(w.waypoint_btn);
+    lv_label_set_text(w.waypoint_label, touch_layout ? "Waypts" : "[W]pts");
+    lv_obj_center(w.waypoint_label);
 
     w.route_btn = lv_btn_create(w.member_panel);
     lv_obj_set_width(w.route_btn, LV_PCT(100));

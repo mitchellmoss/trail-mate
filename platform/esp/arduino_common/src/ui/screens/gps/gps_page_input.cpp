@@ -11,6 +11,7 @@
 #include "ui/screens/gps/gps_route_overlay.h"
 #include "ui/screens/gps/gps_state.h"
 #include "ui/screens/gps/gps_tracker_overlay.h"
+#include "ui/screens/gps/gps_waypoints.h"
 #include "ui/ui_common.h"
 #include "ui/widgets/map/map_tiles.h"
 #include <algorithm>
@@ -193,6 +194,7 @@ static bool point_hits_map_blocker(const lv_point_t& point)
         g_gps_state.pan_v,
         g_gps_state.tracker_btn,
         g_gps_state.layer_btn,
+        g_gps_state.waypoint_btn,
         g_gps_state.route_btn,
         g_gps_state.pan_h_indicator,
         g_gps_state.pan_v_indicator,
@@ -351,6 +353,8 @@ static void map_touch_poll_timer_cb(lv_timer_t* timer)
     if (g_gps_state.zoom_modal.is_open() ||
         modal_is_open(g_gps_state.tracker_modal) ||
         modal_is_open(g_gps_state.layer_modal) ||
+        modal_is_open(g_gps_state.waypoint_list_modal) ||
+        modal_is_open(g_gps_state.waypoint_rename_modal) ||
         modal_is_open(g_gps_state.route_modal))
     {
         if (g_gps_state.touch_pan.pressed)
@@ -542,6 +546,9 @@ static void action_pan_enter(ControlId axis_id);
 static void action_pan_exit();
 static void action_pan_step(ControlId axis_id, int32_t step);
 static void action_layer_open_popup();
+static void action_waypoint_open_list();
+static void action_waypoint_save_current();
+static void action_tracker_start_new_file();
 static void action_route_focus();
 static void refresh_map_after_pan_step();
 
@@ -706,6 +713,14 @@ void on_ui_event(lv_event_t* e)
     {
         return;
     }
+    if (modal_is_open(g_gps_state.waypoint_list_modal) && !is_back_btn)
+    {
+        return;
+    }
+    if (modal_is_open(g_gps_state.waypoint_rename_modal) && !is_back_btn)
+    {
+        return;
+    }
 
     switch (code)
     {
@@ -833,6 +848,10 @@ static void handle_click(lv_obj_t* target)
         action_layer_open_popup();
         break;
 
+    case ControlId::WaypointBtn:
+        action_waypoint_open_list();
+        break;
+
     case ControlId::RouteBtn:
         action_route_focus();
         break;
@@ -924,6 +943,14 @@ static void handle_key(lv_obj_t* target, lv_key_t key, lv_event_t* e)
     {
         return;
     }
+    if (modal_is_open(g_gps_state.waypoint_list_modal))
+    {
+        return;
+    }
+    if (modal_is_open(g_gps_state.waypoint_rename_modal))
+    {
+        return;
+    }
 
     if (try_handle_pan_edit_key(target, key, e, "handle_key"))
     {
@@ -981,6 +1008,11 @@ static void handle_key(lv_obj_t* target, lv_key_t key, lv_event_t* e)
             action_layer_open_popup();
             return;
         }
+        if (id == ControlId::WaypointBtn)
+        {
+            action_waypoint_open_list();
+            return;
+        }
         if (id == ControlId::RouteBtn)
         {
             action_route_focus();
@@ -1032,9 +1064,27 @@ static void handle_key(lv_obj_t* target, lv_key_t key, lv_event_t* e)
         return;
     }
 
+    if (key == 'n' || key == 'N')
+    {
+        action_tracker_start_new_file();
+        return;
+    }
+
     if (key == 'l' || key == 'L')
     {
         action_layer_open_popup();
+        return;
+    }
+
+    if (key == 'w' || key == 'W')
+    {
+        action_waypoint_open_list();
+        return;
+    }
+
+    if (key == 's' || key == 'S')
+    {
+        action_waypoint_save_current();
         return;
     }
 
@@ -1165,6 +1215,21 @@ static void action_layer_open_popup()
     {
         show_layer_popup();
     }
+}
+
+static void action_waypoint_open_list()
+{
+    gps_waypoint_open_list_modal();
+}
+
+static void action_waypoint_save_current()
+{
+    gps_waypoint_begin_save_current();
+}
+
+static void action_tracker_start_new_file()
+{
+    gps_tracker_start_new_recording();
 }
 
 static void action_pan_enter(ControlId axis_id)

@@ -36,6 +36,15 @@ struct GPSPageState
         double lng = 0.0;
     };
 
+    struct Waypoint
+    {
+        std::string name{};
+        std::string time_iso{};
+        double lat = 0.0;
+        double lng = 0.0;
+        uint32_t timestamp = 0;
+    };
+
     // UI refs
     lv_obj_t* root = nullptr;
     lv_obj_t* header = nullptr;
@@ -52,6 +61,7 @@ struct GPSPageState
     lv_obj_t* pan_v = nullptr;            // Vertical pan button
     lv_obj_t* tracker_btn = nullptr;      // Tracker button
     lv_obj_t* layer_btn = nullptr;        // Map layer button
+    lv_obj_t* waypoint_btn = nullptr;     // Waypoints button
     lv_obj_t* route_btn = nullptr;        // Route focus button
     lv_obj_t* pan_h_indicator = nullptr;  // Horizontal pan indicator (line with arrows at bottom)
     lv_obj_t* pan_v_indicator = nullptr;  // Vertical pan indicator (line with arrows on right)
@@ -86,6 +96,8 @@ struct GPSPageState
     Modal zoom_modal;
     Modal tracker_modal;
     Modal layer_modal;
+    Modal waypoint_list_modal;
+    Modal waypoint_rename_modal;
     Modal route_modal;
     int popup_zoom = gps_ui::kDefaultZoom;
     bool zoom_win_cb_bound = false;
@@ -137,6 +149,16 @@ struct GPSPageState
     int route_cache_map_w = 0;
     int route_cache_map_h = 0;
     uint32_t route_cache_point_count = 0;
+
+    // Local waypoints
+    bool waypoint_overlay_active = false;
+    bool waypoint_draw_cb_bound = false;
+    std::vector<Waypoint> waypoints;
+    int selected_waypoint_index = -1;
+    double pending_waypoint_lat = 0.0;
+    double pending_waypoint_lng = 0.0;
+    uint32_t pending_waypoint_timestamp = 0;
+    std::string pending_waypoint_name{};
 
     std::vector<lv_obj_t*> member_btns;
     std::vector<uint32_t> member_btn_ids;

@@ -13,6 +13,7 @@ enum class ControlId : uint8_t
     PanVBtn,
     TrackerBtn,
     LayerBtn,
+    WaypointBtn,
     RouteBtn,
     PanHIndicator,
     PanVIndicator,

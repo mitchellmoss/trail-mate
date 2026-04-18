@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -68,6 +69,16 @@ std::string trim_copy(std::string value)
                     .base(),
                 value.end());
     return value;
+}
+
+std::string basename_copy(const std::string& path)
+{
+    const std::size_t slash = path.find_last_of('/');
+    if (slash == std::string::npos || slash + 1 >= path.size())
+    {
+        return path;
+    }
+    return path.substr(slash + 1);
 }
 
 bool ends_with_ignore_case(const std::string& value, const char* suffix)
@@ -358,6 +369,20 @@ void apply_tracker_view_defaults()
     }
 }
 
+bool event_is_submit(lv_event_t* e)
+{
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_CLICKED)
+    {
+        return true;
+    }
+    if (code == LV_EVENT_KEY)
+    {
+        return static_cast<lv_key_t>(lv_event_get_key(e)) == LV_KEY_ENTER;
+    }
+    return false;
+}
+
 void close_tracker_modal()
 {
     if (!is_alive())
@@ -372,8 +397,12 @@ void close_tracker_modal()
     bind_navigation_inputs_to_group(app_g);
 }
 
-void on_tracker_close_clicked(lv_event_t* /*e*/)
+void on_tracker_close_clicked(lv_event_t* e)
 {
+    if (!event_is_submit(e))
+    {
+        return;
+    }
     close_tracker_modal();
 }
 
@@ -410,6 +439,21 @@ void on_track_selected(lv_event_t* e)
     if (!gps_tracker_load_file(path.c_str(), true))
     {
         close_tracker_modal();
+        return;
+    }
+
+    close_tracker_modal();
+}
+
+void on_tracker_new_clicked(lv_event_t* e)
+{
+    if (!event_is_submit(e))
+    {
+        return;
+    }
+
+    if (!gps_tracker_start_new_recording())
+    {
         return;
     }
 
@@ -461,23 +505,48 @@ void build_tracker_modal()
     }
     gps::ui::styles::apply_tracker_modal_list(list);
 
-    lv_obj_t* close_btn = nullptr;
-    if (touch_layout)
+    lv_obj_t* action_row = touch_layout ? list_parent : lv_obj_create(state.tracker_modal.win);
+    if (!touch_layout)
     {
-        close_btn = modal_create_touch_action_button(list_parent, "Close", on_tracker_close_clicked, nullptr, LV_PCT(100));
+        lv_obj_set_size(action_row, LV_PCT(100), LV_SIZE_CONTENT);
+        lv_obj_align(action_row, LV_ALIGN_BOTTOM_MID, 0, -4);
+        lv_obj_set_flex_flow(action_row, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(action_row, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_all(action_row, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(action_row, LV_OPA_TRANSP, LV_PART_MAIN);
+        lv_obj_set_style_border_width(action_row, 0, LV_PART_MAIN);
+        lv_obj_clear_flag(action_row, LV_OBJ_FLAG_SCROLLABLE);
     }
-    else
+
+    lv_obj_t* new_btn = touch_layout
+                            ? modal_create_touch_action_button(action_row, "New Track", nullptr, nullptr, LV_PCT(100))
+                            : lv_btn_create(action_row);
+    if (!touch_layout)
     {
-        close_btn = lv_btn_create(state.tracker_modal.win);
+        lv_obj_set_size(new_btn, 120, 24);
+        gps::ui::styles::apply_control_button(new_btn);
+        lv_obj_t* new_label = lv_label_create(new_btn);
+        lv_label_set_text(new_label, "New Track");
+        gps::ui::styles::apply_control_button_label(new_label);
+        lv_obj_center(new_label);
+    }
+    lv_obj_add_event_cb(new_btn, on_tracker_new_clicked, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(new_btn, on_tracker_new_clicked, LV_EVENT_KEY, nullptr);
+
+    lv_obj_t* close_btn = touch_layout
+                              ? modal_create_touch_action_button(action_row, "Close", nullptr, nullptr, LV_PCT(100))
+                              : lv_btn_create(action_row);
+    if (!touch_layout)
+    {
         lv_obj_set_size(close_btn, 100, 24);
-        lv_obj_align(close_btn, LV_ALIGN_BOTTOM_MID, 0, -4);
         gps::ui::styles::apply_control_button(close_btn);
         lv_obj_t* close_label = lv_label_create(close_btn);
         lv_label_set_text(close_label, "Close");
         gps::ui::styles::apply_control_button_label(close_label);
         lv_obj_center(close_label);
-        lv_obj_add_event_cb(close_btn, on_tracker_close_clicked, LV_EVENT_CLICKED, nullptr);
     }
+    lv_obj_add_event_cb(close_btn, on_tracker_close_clicked, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(close_btn, on_tracker_close_clicked, LV_EVENT_KEY, nullptr);
 
     s_modal_names.clear();
     platform::ui::tracker::list_tracks(s_modal_names, 64);
@@ -494,10 +563,11 @@ void build_tracker_modal()
             lv_obj_set_width(label, LV_PCT(100));
             lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
         }
+        lv_group_add_obj(state.tracker_modal.group, new_btn);
         lv_group_add_obj(state.tracker_modal.group, close_btn);
         set_default_group(state.tracker_modal.group);
         bind_navigation_inputs_to_group(state.tracker_modal.group);
-        lv_group_focus_obj(close_btn);
+        lv_group_focus_obj(new_btn);
         return;
     }
 
@@ -538,6 +608,7 @@ void build_tracker_modal()
             first_btn = btn;
         }
     }
+    lv_group_add_obj(state.tracker_modal.group, new_btn);
     lv_group_add_obj(state.tracker_modal.group, close_btn);
 
     set_default_group(state.tracker_modal.group);
@@ -549,6 +620,38 @@ void build_tracker_modal()
 }
 
 } // namespace
+
+bool gps_tracker_start_new_recording()
+{
+    if (!is_alive())
+    {
+        return false;
+    }
+    if (!platform::ui::device::sd_ready())
+    {
+        show_toast("No SD Card", 1200);
+        return false;
+    }
+    if (!platform::ui::tracker::start_new_recording())
+    {
+        show_toast("Track start failed", 1500);
+        return false;
+    }
+
+    std::string current_path;
+    if (platform::ui::tracker::current_path(current_path) && !current_path.empty())
+    {
+        const std::string basename = basename_copy(current_path);
+        char toast[96] = {0};
+        std::snprintf(toast, sizeof(toast), "Track file: %s", basename.c_str());
+        show_toast(toast, 1500);
+    }
+    else
+    {
+        show_toast("New track file created", 1500);
+    }
+    return true;
+}
 
 bool gps_tracker_load_file(const char* path, bool show_fail_toast)
 {

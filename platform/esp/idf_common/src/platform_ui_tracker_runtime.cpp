@@ -39,6 +39,11 @@ bool start_recording()
     return false;
 }
 
+bool start_new_recording()
+{
+    return false;
+}
+
 void stop_recording() {}
 
 bool current_path(std::string& out_path)
